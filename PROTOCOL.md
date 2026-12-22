@@ -481,10 +481,29 @@ Offset  Size  Field             Description
 14      1     FinishPosition    Finishing position if actor went out (0xFF = none)
 15      1     WinnerIndex       Sole surviving player if the game ended this turn (0xFF = none) - see "WinnerIndex is a misnomer"
 16      2     SpecVersion       RachelSpec version for this state
-18      1     Flags             Bit 0 = StateHash present
+18      1     Flags             Bit 0 = StateHash present, Bit 1 = Pickup present
 19      8     StateHash         64-bit RachelSpec rules-only state hash
-27      21    Reserved          Zero-filled
+27      1     BlamedSeat        Last player to add to the stack the actor picked up (Flags bit 1)
+28      1     HelperMask        Bit n set when seat n also added to it (Flags bit 1)
+29      19    Reserved          Zero-filled
 ```
+
+#### Pickup (Flags bit 1, additive)
+
+Says who made the actor pick up cards. The host works it out, so a client can
+show it without knowing which cards attack. `PlayerIndex` picked up
+`DrawCount` cards; `BlamedSeat` was the last other player to add to the stack,
+and `HelperMask` marks everyone else who did.
+
+Bit 1 is only set with `ActionKind` DRAW, when a stack landed and another
+player was to blame. An ordinary draw is nobody's fault, and neither is a
+stack that came back to the only player who built it. A host also leaves the
+bit unset when the player to blame has left the table, because their seat now
+belongs to someone else.
+
+`HelperMask` never includes `BlamedSeat` or the actor. Hosts MAY omit the
+pickup. Decoders MUST ignore bytes 27-28 when the flag is unset, and MUST
+ignore a `BlamedSeat` above 7 without rejecting the message.
 
 ### PLAYER_WON (0x0A) — Host → Clients
 
@@ -1016,3 +1035,10 @@ TURN_START bytes 18-19 carry the turn's time limit in seconds and
 GAME_STATE byte 42 a bit per away seat. Additive: both were reserved and
 zero, and zero means no limit and nobody away. Three vectors added:
 `turn_start_with_time_limit`, `turn_start_away` and `game_state_with_away`.
+
+### 2026-12-22 — Who to blame for a pickup
+
+TURN_END Flags bit 1 and bytes 27-28 say who made the actor pick up a stack,
+and who helped. Additive: the bytes were reserved and zero, and hosts that
+predate this leave the flag unset. Two vectors added: `turn_end_with_pickup`
+and `turn_end_with_pickup_helpers`.
