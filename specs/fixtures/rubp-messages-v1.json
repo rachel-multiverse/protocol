@@ -435,6 +435,39 @@
         "gameID": "0x0042"
       },
       "hex": "5241434801090034ffff00420000000000020000000000ff08010000000dffff0001031111222233334444076000000000000000000000000000000000000000"
+    },
+    {
+      "name": "hello_with_build",
+      "type": "HELLO",
+      "type_code": "0x01",
+      "summary": "Client connection / slot claim, with a chosen head shape and outfit",
+      "fields": {
+        "playerName": "Alice",
+        "platformID": "0x0031 (iOS)",
+        "specVersion": "0x0001",
+        "sequence": "0x0021",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042",
+        "reconnectToken": "0x0102030405060708",
+        "look": "headwear 6, eyewear 5, facialHair 2, skin 3, signature 5 → 9a ce 80",
+        "capabilities": "0x02 (PLAYER_BUILDS)",
+        "build": "chosen, head 4 (heart), outfit 7 (cape) → bc"
+      },
+      "hex": "5241434801010021ffff004200000000416c69636500000000000000000000000031000101020304050607080000000000000000029ace80bc00000000000000"
+    },
+    {
+      "name": "player_builds",
+      "type": "PLAYER_BUILDS",
+      "type_code": "0x11",
+      "summary": "Three players; the second chose nothing",
+      "fields": {
+        "playerCount": "3",
+        "builds": "bc (heart, cape), 00 (none), 81 (oval, jumper)",
+        "sequence": "0x0035",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042"
+      },
+      "hex": "5241434801110035ffff00420000000003bc00810000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     }
   ]
 }
