@@ -158,6 +158,7 @@ server currently spaces VIC-20 frames by at least 70 ms.
 | 0x0E | PLAYER_NAME | H→C | Individual player name |
 | 0x0F | HAND_SYNC | H→C | Private authoritative hand sync |
 | 0x10 | SYNC_REQUEST | C→H | Request authoritative resync |
+| 0x11 | PLAYER_BUILDS | H→C | Head shapes and outfits, only to clients that ask |
 
 ---
 
@@ -246,8 +247,10 @@ Offset  Size  Field           Description
 20      8     ReconnectToken  Stable token for reclaiming a slot (0 = none)
 28      8     RoomCode        Optional ASCII room code, null-padded
 36      1     Capabilities    Bit 0: SYNC_REQUEST acknowledgement extension
+                                Bit 1: send me PLAYER_BUILDS
 37      3     Look            Chosen portrait, 3 bytes; all zero = none (see Portrait Look)
-40      8     Reserved        Zero-filled
+40      1     Build           Head shape and outfit; zero = none chosen (see Player Build)
+41      7     Reserved        Zero-filled
 ```
 
 The HELLO header `GameID` is `0` for a fresh join and the active game ID when reclaiming a disconnected slot.
@@ -640,6 +643,22 @@ authoritative host metadata it has observed:
 - `SpecVersion = PublicStateSummary.specVersion`
 - `ObservedStateHash = PublicStateSummary.stateHash` when available
 
+### PLAYER_BUILDS (0x11) — Host → Client
+
+Everyone's head shape and outfit, by player index. PLAYER_LIST has no room for
+them. Hosts send it straight after each PLAYER_LIST.
+
+```
+Offset  Size  Field        Description
+0       1     PlayerCount  Number of players
+1       8     Build[8]     One per player index; zero = none chosen (see Player Build)
+9       39    Reserved     Zero-filled
+```
+
+**Hosts MUST send this only to clients whose HELLO set Capabilities bit 1.**
+Some released clients end a server connection when they receive a message type
+they do not know.
+
 ### ERROR (0x0B) — Host → Client
 
 ```
@@ -947,6 +966,22 @@ eighth entry's Look bytes would land at payload bytes 46-48, one past the
 48-byte payload, so a full table sends the eighth seat no Look. This also
 leaves byte 47 free for the sync-capability echo the handshake spec reserves.
 
+### Player Build (1 byte)
+
+A player's head shape and outfit, for clients that draw players in 3D.
+
+```
+Bits  Field   Values
+7     Chosen  1 = the player chose these; 0 = nothing chosen, and bits 0-6 are zero
+3-6   Outfit  0 jumper, 1 shirt and tie, 2 hoodie, 3 stripes, 4 waistcoat,
+              5 jacket, 6 dungarees, 7 cape; 8-15 reserved
+0-2   Head    0 round, 1 oval, 2 long, 3 square, 4 heart, 5 wide; 6-7 reserved
+```
+
+Hosts relay the byte as received and never read the fields inside. When it is
+zero, or holds a reserved value, the client picks from the player's name, as it
+does for the Portrait Look.
+
 ---
 
 ## Changelog
@@ -1042,3 +1077,10 @@ TURN_END Flags bit 1 and bytes 27-28 say who made the actor pick up a stack,
 and who helped. Additive: the bytes were reserved and zero, and hosts that
 predate this leave the flag unset. Two vectors added: `turn_end_with_pickup`
 and `turn_end_with_pickup_helpers`.
+
+### 2026-12-23 — Head shapes and outfits
+
+HELLO byte 40 carries a Player Build, and the new PLAYER_BUILDS (0x11) relays
+everyone's to the clients that set Capabilities bit 1. Additive: the byte and
+the bit were reserved and zero, and a client that does not set the bit is never
+sent the new message. Two vectors added: `hello_with_build` and `player_builds`.
