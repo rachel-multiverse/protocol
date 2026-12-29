@@ -518,6 +518,39 @@
         "gameID": "0x0042"
       },
       "hex": "5241434801120036ffff004200000000020400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "hello_with_player_tags",
+      "type": "HELLO",
+      "type_code": "0x01",
+      "summary": "Asks for everyone's tag, and asks not to be tagged",
+      "fields": {
+        "playerName": "Alice",
+        "platformID": "0x0031 (iOS)",
+        "specVersion": "0x0001",
+        "sequence": "0x0021",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042",
+        "reconnectToken": "0x0102030405060708",
+        "look": "headwear 6, eyewear 5, facialHair 2, skin 3, signature 5 → 9a ce 80",
+        "capabilities": "0x1e (PLAYER_BUILDS, REACTION, PLAYER_TAG, and do not tag me)",
+        "build": "chosen, head 4 (heart), outfit 7 (cape) → bc"
+      },
+      "hex": "5241434801010021ffff004200000000416c696365000000000000000000000000310001010203040506070800000000000000001e9ace80bc00000000000000"
+    },
+    {
+      "name": "player_tag",
+      "type": "PLAYER_TAG",
+      "type_code": "0x13",
+      "summary": "Player 1's tag, from the token 0x0102030405060708",
+      "fields": {
+        "playerIndex": "1",
+        "playerTag": "0x200c4eff9b572bc2",
+        "sequence": "0x0037",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042"
+      },
+      "hex": "5241434801130037ffff00420000000001200c4eff9b572bc2000000000000000000000000000000000000000000000000000000000000000000000000000000"
     }
   ]
 }
