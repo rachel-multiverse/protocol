@@ -159,6 +159,7 @@ server currently spaces VIC-20 frames by at least 70 ms.
 | 0x0F | HAND_SYNC | H→C | Private authoritative hand sync |
 | 0x10 | SYNC_REQUEST | C→H | Request authoritative resync |
 | 0x11 | PLAYER_BUILDS | H→C | Head shapes and outfits, only to clients that ask |
+| 0x12 | REACTION | Both | A quick reaction, only between peers that both support it |
 
 ---
 
@@ -248,6 +249,7 @@ Offset  Size  Field           Description
 28      8     RoomCode        Optional ASCII room code, null-padded
 36      1     Capabilities    Bit 0: SYNC_REQUEST acknowledgement extension
                                 Bit 1: send me PLAYER_BUILDS
+                                Bit 2: send me REACTION
 37      3     Look            Chosen portrait, 3 bytes; all zero = none (see Portrait Look)
 40      1     Build           Head shape and outfit; zero = none chosen (see Player Build)
 41      7     Reserved        Zero-filled
@@ -352,7 +354,9 @@ Offset  Size  Field           Description
 4       1     PlayerCount       Total players in game
 5       1     GameState         0=WAITING, 1=PLAYING, 2=FINISHED
 6       2     SpecVersion       RachelSpec version selected by host
-8       40    Reserved          Zero-filled
+8       1     Capabilities      The HELLO bits this host agrees to: bit 0
+                                SYNC_REQUEST acknowledgement, bit 2 REACTION
+9       39    Reserved          Zero-filled
 ```
 
 ### GAME_START (0x03) — Host → Client (Private)
@@ -966,6 +970,50 @@ eighth entry's Look bytes would land at payload bytes 46-48, one past the
 48-byte payload, so a full table sends the eighth seat no Look. This also
 leaves byte 47 free for the sync-capability echo the handshake spec reserves.
 
+### REACTION (0x12) — Both directions
+
+One of six quick reactions, shown at that player's seat for a moment.
+
+```
+Offset  Size  Field        Description
+0       1     PlayerIndex  Who is reacting; clients send zero and hosts fill it in
+1       1     Reaction     1-6, see below
+2       46    Reserved     Zero-filled
+```
+
+| Value | Reaction | English | Face |
+|-------|----------|---------|------|
+| 1 | Gloat | "Ha!" | Smug |
+| 2 | Praise | "Nice one!" | Delighted |
+| 3 | Worry | "Uh-oh" | Alarmed |
+| 4 | Outrage | "Oi!" | Furious |
+| 5 | Surrender | "I give up" | Defeated |
+| 6 | Doubt | "Really?" | Resting |
+
+Only the number travels, so each client shows its own language. Clients ignore
+values they do not know.
+
+**Support is agreed in the handshake.** A client that wants reactions sets
+Capabilities bit 2 (`0x04`) in HELLO. A host that relays them echoes the bit in
+WELCOME byte 8. Then:
+
+- Clients MUST NOT send REACTION unless WELCOME echoed the bit.
+- Hosts MUST send REACTION only to clients whose HELLO set the bit. Some
+  released clients end a server connection when they receive a message type they
+  do not know.
+
+**Hosts:**
+
+- take the player from the connection, never from the PlayerIndex received
+- drop unknown values, and anything from a peer with no seat
+- relay at most one reaction from each player every three seconds, and drop the
+  rest without an ACTION_REJECT
+- send it to everyone who asked, including the player who reacted
+
+A reaction is not a move. It never changes the game state or its hash, and never
+touches the turn timer. It may be sent at any time from WELCOME until the
+connection closes, including after PLAYER_WON.
+
 ### Player Build (1 byte)
 
 A player's head shape and outfit, for clients that draw players in 3D.
@@ -1084,3 +1132,11 @@ HELLO byte 40 carries a Player Build, and the new PLAYER_BUILDS (0x11) relays
 everyone's to the clients that set Capabilities bit 1. Additive: the byte and
 the bit were reserved and zero, and a client that does not set the bit is never
 sent the new message. Two vectors added: `hello_with_build` and `player_builds`.
+
+### 2026-12-29 — Quick reactions
+
+The new REACTION (0x12) carries one of six quick reactions. Peers agree to it
+with Capabilities bit 2 in HELLO, echoed in WELCOME byte 8. Additive: the bit
+was reserved and zero, and a peer that does not set or echo it is never sent the
+new message. Three vectors added: `hello_with_reactions`,
+`welcome_with_reactions` and `reaction`.

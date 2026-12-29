@@ -468,6 +468,56 @@
         "gameID": "0x0042"
       },
       "hex": "5241434801110035ffff00420000000003bc00810000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "hello_with_reactions",
+      "type": "HELLO",
+      "type_code": "0x01",
+      "summary": "A client that wants head shapes and quick reactions",
+      "fields": {
+        "playerName": "Alice",
+        "platformID": "0x0031 (iOS)",
+        "specVersion": "0x0001",
+        "sequence": "0x0021",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042",
+        "reconnectToken": "0x0102030405060708",
+        "look": "headwear 6, eyewear 5, facialHair 2, skin 3, signature 5 → 9a ce 80",
+        "capabilities": "0x06 (PLAYER_BUILDS and REACTION)",
+        "build": "chosen, head 4 (heart), outfit 7 (cape) → bc"
+      },
+      "hex": "5241434801010021ffff004200000000416c69636500000000000000000000000031000101020304050607080000000000000000069ace80bc00000000000000"
+    },
+    {
+      "name": "welcome_with_reactions",
+      "type": "WELCOME",
+      "type_code": "0x02",
+      "summary": "A host that relays quick reactions",
+      "fields": {
+        "assignedPlayerID": "0x0001",
+        "playerCount": "3",
+        "gameState": "0x01 (PLAYING)",
+        "specVersion": "0x0001",
+        "sequence": "0x0027",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042",
+        "capabilities": "0x04 (REACTION)"
+      },
+      "hex": "5241434801020027ffff004200000000000100420301000104000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "reaction",
+      "type": "REACTION",
+      "type_code": "0x12",
+      "summary": "Player 2 is outraged, relayed by the host",
+      "fields": {
+        "playerIndex": "2",
+        "reaction": "4 (outrage)",
+        "sequence": "0x0036",
+        "playerID": "0xFFFF",
+        "gameID": "0x0042"
+      },
+      "hex": "5241434801120036ffff004200000000020400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     }
   ]
 }
