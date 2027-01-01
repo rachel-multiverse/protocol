@@ -160,6 +160,7 @@ server currently spaces VIC-20 frames by at least 70 ms.
 | 0x10 | SYNC_REQUEST | C→H | Request authoritative resync |
 | 0x11 | PLAYER_BUILDS | H→C | Head shapes and outfits, only to clients that ask |
 | 0x12 | REACTION | Both | A quick reaction, only between peers that both support it |
+| 0x13 | PLAYER_TAG | Host → Client | A stable tag for one player, only to clients that ask |
 
 ---
 
@@ -250,6 +251,8 @@ Offset  Size  Field           Description
 36      1     Capabilities    Bit 0: SYNC_REQUEST acknowledgement extension
                                 Bit 1: send me PLAYER_BUILDS
                                 Bit 2: send me REACTION
+                                Bit 3: send me PLAYER_TAG
+                                Bit 4: do not tag me
 37      3     Look            Chosen portrait, 3 bytes; all zero = none (see Portrait Look)
 40      1     Build           Head shape and outfit; zero = none chosen (see Player Build)
 41      7     Reserved        Zero-filled
@@ -662,6 +665,49 @@ Offset  Size  Field        Description
 **Hosts MUST send this only to clients whose HELLO set Capabilities bit 1.**
 Some released clients end a server connection when they receive a message type
 they do not know.
+
+### PLAYER_TAG (0x13) — Host → Client
+
+Lets a client recognise someone it has played with before. One message for each
+player index.
+
+```
+Offset  Size  Field        Description
+0       1     PlayerIndex  Player index (0-7)
+1       8     PlayerTag    See below; zero = none
+9       39    Reserved     Zero-filled
+```
+
+`PlayerTag` is the first 8 bytes of
+`SHA-256("rachel-player-tag-v1" + ReconnectToken)`, where the text is ASCII and
+the token is 8 big-endian bytes. For the token `0x0102030405060708` it is
+`0x200c4eff9b572bc2`.
+
+**The ReconnectToken itself MUST NOT be sent to other players**, because
+whoever holds it can take the seat. The tag cannot be turned back into it.
+
+**Hosts:**
+
+- MUST send this only to clients whose HELLO set Capabilities bit 3. Some
+  released clients end a server connection when they receive a message type they
+  do not know
+- send one for every player index, their own included, straight after each
+  PLAYER_LIST
+- send a zero tag for a computer player, a player who sent no ReconnectToken,
+  and a player whose HELLO set Capabilities bit 4
+- send a zero tag for a client not known to keep its token between games: one
+  that neither set Capabilities bit 3 nor reported PlatformID `0x0031` (iOS).
+  The C64 makes a new token for each session, so its tag would mean nothing
+- send a zero tag before the new PLAYER_NAME when a computer player takes over a
+  seat
+
+**Clients** that set bit 4 SHOULD also use a new ReconnectToken for each game,
+because hosts that predate this message ignore the bit. They keep the token
+until that game is over, so they can still reclaim their seat.
+
+A tag recognises a copy of Rachel, not a person, and it is not proof of
+identity. Clients MUST NOT use one to grant a seat. Clients that keep tags
+SHOULD let people delete them.
 
 ### ERROR (0x0B) — Host → Client
 
@@ -1140,3 +1186,11 @@ with Capabilities bit 2 in HELLO, echoed in WELCOME byte 8. Additive: the bit
 was reserved and zero, and a peer that does not set or echo it is never sent the
 new message. Three vectors added: `hello_with_reactions`,
 `welcome_with_reactions` and `reaction`.
+
+### 2026-12-29 — Recognising friends
+
+The new PLAYER_TAG (0x13) gives each player a stable tag, made one way from
+their ReconnectToken. Clients ask for it with Capabilities bit 3 in HELLO, and
+decline to be tagged with bit 4. Additive: both bits were reserved and zero, and
+a client that does not set bit 3 is never sent the new message. Two vectors
+added: `hello_with_player_tags` and `player_tag`.
